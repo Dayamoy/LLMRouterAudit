@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv*/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Large files and caches
+models/
+!src/models/
+*.safetensors
+*.bin
+data/raw/*
+!data/raw/.gitkeep
+logs/
+*.log
+
+# Local proposal copy (kept private)
+idea.docx
+
+# OS / editor
+.DS_Store
+.vscode/
