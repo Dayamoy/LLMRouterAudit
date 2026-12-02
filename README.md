@@ -65,7 +65,6 @@ To run Python in an environment, use `.venv-NAME/bin/python` on Mac and Linux an
 ```bash
 uv venv --python 3.11 .venv-data
 uv pip install --python .venv-data -r requirements/data.txt
-.venv-data/bin/python -c "from datasets import load_dataset; print(load_dataset('openai/gsm8k', 'main', split='test'))"
 ```
 
 ### 2. Dialect rewrites
@@ -73,9 +72,6 @@ uv pip install --python .venv-data -r requirements/data.txt
 ```bash
 uv venv --python 3.10 .venv-dialect
 uv pip install --python .venv-dialect -r requirements/dialect.txt
-.venv-dialect/bin/python -m spacy download en_core_web_sm
-.venv-dialect/bin/python -m nltk.downloader wordnet cmudict omw-1.4
-.venv-dialect/bin/python -c "from multivalue import Dialects; print(Dialects.IndianDialect().transform('She eats 3 and bakes with 4.'))"
 ```
 
 Classes: `AfricanAmericanVernacular`, `IndianDialect`,
