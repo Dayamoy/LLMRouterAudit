@@ -1,0 +1,7 @@
+# Model serving and the live gateway. Linux GPU server only (vLLM does not run on Mac or Windows).
+# Python 3.11.
+vllm
+openai
+fastapi
+uvicorn
+httpx

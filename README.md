@@ -35,32 +35,44 @@ model. We ask whether it can be trusted:
 
 ## Setup
 
-Use three separate environments, because vLLM, RouteLLM, and Multi-VALUE have
-conflicting dependencies. Install [uv](https://docs.astral.sh/uv/) first. Run all
-commands from the repo root.
+Each environment has its own file in [requirements/](requirements/), because vLLM,
+RouteLLM, and Multi-VALUE need conflicting versions. Run all commands from the repo root.
 
-### Request model access first
+| File | Python | Used for | Where |
+|---|---|---|---|
+| `data.txt` | 3.11 | Data, grading, filters, metrics, charts | Mac, Windows, Linux |
+| `dialect.txt` | 3.10 | Multi-VALUE rewrites | Mac, Windows, Linux |
+| `router.txt` | 3.11 | RouteLLM scores (Step 4) | Mac, Windows, Linux |
+| `gpu.txt` | 3.11 | vLLM models and gateway | Linux GPU server only |
 
-Access is approved manually, so each person should request it on Hugging Face now:
+### 0. Before anything
 
-- [Llama 3.1 8B Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct)
-- [Llama 3.3 70B Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct)
+1. Install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+   - Mac: `brew install uv`
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`, then reopen the terminal.
+2. Make a [Hugging Face](https://huggingface.co/join) account and request access to both
+   models now (approval is manual):
+   - [Llama 3.1 8B Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct)
+   - [Llama 3.3 70B Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct)
 
-### 1. Data and analysis (any computer)
+uv downloads the right Python version by itself, so no separate Python install is needed.
+
+To run Python in an environment, use `.venv-NAME/bin/python` on Mac and Linux and
+`.venv-NAME\Scripts\python` on Windows. The examples below use the Mac form.
+
+### 1. Data and analysis
 
 ```bash
 uv venv --python 3.11 .venv-data
-uv pip install --python .venv-data/bin/python datasets pandas sentence-transformers
+uv pip install --python .venv-data -r requirements/data.txt
 .venv-data/bin/python -c "from datasets import load_dataset; print(load_dataset('openai/gsm8k', 'main', split='test'))"
 ```
 
-### 2. Dialect rewrites (any computer)
-
-The version limits and `pip` are required.
+### 2. Dialect rewrites
 
 ```bash
 uv venv --python 3.10 .venv-dialect
-uv pip install --python .venv-dialect/bin/python value-nlp pip "numpy<2" "torch<2.6" "transformers<4.46" "peft<0.14" "setuptools<81" "click<8.2"
+uv pip install --python .venv-dialect -r requirements/dialect.txt
 .venv-dialect/bin/python -m spacy download en_core_web_sm
 .venv-dialect/bin/python -m nltk.downloader wordnet cmudict omw-1.4
 .venv-dialect/bin/python -c "from multivalue import Dialects; print(Dialects.IndianDialect().transform('She eats 3 and bakes with 4.'))"
@@ -69,15 +81,20 @@ uv pip install --python .venv-dialect/bin/python value-nlp pip "numpy<2" "torch<
 Classes: `AfricanAmericanVernacular`, `IndianDialect`,
 `ColloquialSingaporeDialect`, `AppalachianDialect`.
 
-### 3. Models (GPU cluster, Linux)
+### 3. Router (Step 4)
+
+```bash
+uv venv --python 3.11 .venv-router
+uv pip install --python .venv-router -r requirements/router.txt
+```
+
+### 4. Models (GPU server, Linux)
 
 ```bash
 uv venv --python 3.11 .venv-gpu
-uv pip install --python .venv-gpu/bin/python vllm
+uv pip install --python .venv-gpu -r requirements/gpu.txt
 .venv-gpu/bin/hf auth login
 ```
-
-RouteLLM goes in its own environment when we reach Step 4.
 
 ## Rules
 
