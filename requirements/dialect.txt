@@ -1,6 +1,6 @@
 # Multi-VALUE dialect rewrites.
 # Python 3.10 only. Keep the version limits: newer versions break value-nlp.
-value-nlp
+value-nlp==0.3
 pip
 numpy<2
 torch<2.6
@@ -8,4 +8,3 @@ transformers<4.46
 peft<0.14
 setuptools<81
 click<8.2
-asdasd

@@ -1,0 +1,20 @@
+{
+  "seed": 42,
+  "gsm8k_count": 500,
+  "mmlu_count": 500,
+  "dev_count": 300,
+  "sources": {
+    "gsm8k": {
+      "repo": "openai/gsm8k",
+      "config": "main",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "file": "main/test-00000-of-00001.parquet"
+    },
+    "mmlu": {
+      "repo": "cais/mmlu",
+      "config": "all",
+      "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+      "file": "all/test-00000-of-00001.parquet"
+    }
+  }
+}
