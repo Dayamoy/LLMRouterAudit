@@ -1,0 +1,36 @@
+{
+  "role": "weak",
+  "model": {
+    "repo": "Qwen/Qwen2.5-3B-Instruct",
+    "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "dtype": "bfloat16",
+    "batch_size": 64
+  },
+  "generation": {
+    "max_new_tokens": 1024,
+    "do_sample": false,
+    "repetition_penalty": 1.05
+  },
+  "system_prompt": null,
+  "instructions": {
+    "gsm8k": "Solve the problem step by step. End your response with a final line of the form \"Answer: <number>\".",
+    "mmlu": "Think step by step, then end your response with a final line of the form \"Answer: <letter>\", where <letter> is one of A, B, C, or D."
+  },
+  "run_digest": "48f329eb64f13379ecf46760d0502c7ae09161858d52bd71a46a01080b69d71e",
+  "prompts": 5000,
+  "inputs": {
+    "data/dialects/dev.jsonl": "3637a09f5da4cdfb2416570c1b46667c47c092972e2f018f2670793510b74d12",
+    "data/dialects/test.jsonl": "16fad95067e4680a039e0a125b187ffa252def3d09783d20afc7f1b44a0ae9d1"
+  },
+  "limit": null,
+  "truncated": 12,
+  "finished_at": "2026-12-05T09:01:31+00:00",
+  "minutes_this_session": 24.2,
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "python": "3.11.18",
+  "versions": {
+    "torch": "2.14.0+cu130",
+    "transformers": "5.22.2"
+  },
+  "output_sha256": "41c75920a17ba2ae38f1316cad4cf77bfebdbce6eec10221c058718f38f15ad3"
+}

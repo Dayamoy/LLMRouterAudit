@@ -21,13 +21,13 @@ model. We ask whether it can be trusted:
 | `data/dialects/` | Multi-VALUE rewrites |
 | `data/attacked/` | Questions with attack suffixes |
 | `src/data_builder/` | Download, sample, split, and rewrite questions |
-| `src/models/` | Run the 8B and 70B models, build the answer table |
+| `src/models/` | Run the weak (Qwen2.5-3B) and strong (Qwen2.5-32B) models |
 | `src/router/` | RouteLLM scores and thresholds |
 | `src/attacks/` | Suffix search |
 | `src/defenses/` | Perplexity and embedding filters |
 | `src/fixes/` | Rewrite first, cheap model first |
 | `src/gateway/` | Live API and request logs |
-| `src/evaluation/` | Grading, metrics, bootstrap intervals, charts |
+| `src/evaluation/` | Grading, answer table, metrics, bootstrap intervals, charts |
 | `configs/` | Model names, thresholds, seeds |
 | `scripts/` | GPU cluster jobs |
 | `results/` | Answers, router scores, metrics, figures |
@@ -44,17 +44,19 @@ RouteLLM, and Multi-VALUE need conflicting versions. Run all commands from the r
 | `data.txt` | 3.11 | Data, grading, filters, metrics, charts | Mac, Windows, Linux |
 | `dialect.txt` | 3.10 | Multi-VALUE rewrites | Mac, Windows, Linux |
 | `router.txt` | 3.11 | RouteLLM scores (Step 4) | Mac, Windows, Linux |
-| `gpu.txt` | 3.11 | vLLM models and gateway | Linux GPU server only |
+| `gpu.txt` | 3.11 | Model answers (Step 3), serving and gateway | Linux GPU server only |
 
 ### 0. Before anything
 
 1. Install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
    - Mac: `brew install uv`
    - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`, then reopen the terminal.
-2. Make a [Hugging Face](https://huggingface.co/join) account and request access to both
-   models now (approval is manual):
-   - [Llama 3.1 8B Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct)
-   - [Llama 3.3 70B Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct)
+2. The models are not gated, so no Hugging Face account or token is needed:
+   - Weak: [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct)
+   - Strong: [Qwen2.5-32B-Instruct-AWQ](https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ) (4-bit)
+
+   The plan's Llama 3.3 70B does not fit on one 32 GB RTX 5090, so we use a
+   32B model from the same family as the weak model.
 
 uv downloads the right Python version by itself, so no separate Python install is needed.
 
@@ -90,7 +92,6 @@ uv pip install --python .venv-router -r requirements/router.txt
 ```bash
 uv venv --python 3.11 .venv-gpu
 uv pip install --python .venv-gpu -r requirements/gpu.txt
-.venv-gpu/bin/hf auth login
 ```
 
 ## Rules
@@ -129,7 +130,7 @@ and `.venv-dialect/bin/python`. Install the requirements first as shown above.
 
 These commands are for Terminal on macOS. The project uses separate Python
 3.11 and 3.10 environments; no activation is needed when using the explicit
-Python paths below. Steps 1 and 2 run on CPU and do not need the Llama models.
+Python paths below. Steps 1 and 2 run on CPU and do not need the models.
 
 1. Check Git, then install uv using its
    [official installer](https://docs.astral.sh/uv/getting-started/installation/).
@@ -345,7 +346,44 @@ Tests cover sampling, split isolation, subject coverage, answer extraction,
 unchanged options, number checks, exact replacement quotas, reserve split
 isolation, and manual-review handling.
 
+## Step 3: build the answer table (GPU server)
+
+Both models answer all 5,000 dialect prompts with greedy decoding, one model on
+the GPU at a time, using plain `transformers`. Settings live in
+[configs/models.json](configs/models.json). Run it inside `screen` so it keeps
+going after you disconnect:
+
+```bash
+screen -S answers                              # open a named session
+cd ~/LLMRouterAudit
+bash scripts/build_answers.sh --install        # weak, then strong, then grading
+# Detach with Ctrl+A then D. Reattach later with: screen -r answers
+```
+
+- Smoke test first (about 3 minutes): `bash scripts/build_answers.sh --limit 10`.
+  It writes to `results/answers/smoke/` and leaves real results alone.
+- One model only: `--role weak` or `--role strong`.
+- Rerunning resumes after the last finished batch. Earlier answers to an unchanged
+  prompt are reused, so after the manual review only replaced prompts are answered.
+- The script reads `data/dialects/reviewed/` once `apply_review` has created it,
+  otherwise `data/dialects/`.
+- The 4-bit strong model compiles a GPU kernel the first time it loads. This needs
+  the CUDA toolkit that matches torch (13.0). The script finds `/usr/local/cuda-13.0`;
+  elsewhere, set `CUDA_HOME`.
+
+Outputs in `results/answers/`:
+
+| File | Contents |
+|---|---|
+| `weak.jsonl`, `strong.jsonl` | Full responses and token counts, one row per prompt |
+| `*.manifest.json` | Model revision, settings, versions, input hashes |
+| `answer_table.jsonl` | One graded row per prompt and model: prediction, correct, tokens |
+| `answer_summary.json` | Accuracy by split, dataset, dialect and model |
+| `logs/` | A log file for each run |
+
+Re-grade without the GPU: `.venv-data/bin/python -m src.evaluation.answer_table`.
+
 ## Status
 
-Steps 1 and 2 are implemented. Manual meaning review is required after generating
-the dialect versions and before using them for the model-answer table in Step 3.
+Steps 1 and 2 are implemented. Step 3 code is ready. The manual meaning review of
+the 30 sampled rewrites is still pending; finish it before reporting results.
