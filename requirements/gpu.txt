@@ -1,7 +1,19 @@
-# Model serving and the live gateway. Linux GPU server only (vLLM does not run on Mac or Windows).
+# Model answers (Step 3), model serving and the live gateway. Linux GPU server only.
 # Python 3.11.
-vllm
-openai
-fastapi
-uvicorn
-httpx
+# Tested on an RTX 5090 (Blackwell, sm_120) with driver 620.73 and the CUDA 13.0 toolkit.
+# Blackwell needs a CUDA 12.8+ build of torch (torch>=2.7).
+# These pins install torch built for CUDA 13.0 from PyPI. No extra index is needed.
+vllm==0.34.0
+torch==2.14.0
+transformers==5.22.2
+openai==3.63.0
+fastapi==0.136.3
+uvicorn==0.55.0
+httpx==0.29.0
+
+# Loading the 4-bit AWQ strong model with plain transformers.
+# On first load gptqmodel compiles its Marlin kernel. That needs ninja and nvcc from a
+# CUDA toolkit matching torch's CUDA version (13.0). scripts/build_answers.sh finds it.
+accelerate==1.16.0
+gptqmodel==7.6.0
+ninja==1.13.2

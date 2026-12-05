@@ -31,3 +31,7 @@ idea.docx
 # OS / editor
 .DS_Store
 .vscode/
+
+# Step 3 scratch output
+results/answers/smoke/
+*.partial.jsonl

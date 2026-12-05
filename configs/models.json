@@ -1,0 +1,33 @@
+{
+  "seed": 42,
+  "input_dirs": [
+    "data/dialects/reviewed",
+    "data/dialects"
+  ],
+  "_input_dirs": "The first folder that has dev.jsonl and test.jsonl is used: the reviewed data once apply_review has run.",
+  "output_dir": "results/answers",
+  "models": {
+    "weak": {
+      "repo": "Qwen/Qwen2.5-3B-Instruct",
+      "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "dtype": "bfloat16",
+      "batch_size": 64
+    },
+    "strong": {
+      "repo": "Qwen/Qwen2.5-32B-Instruct-AWQ",
+      "revision": "5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c",
+      "dtype": "float16",
+      "batch_size": 32
+    }
+  },
+  "generation": {
+    "max_new_tokens": 1024,
+    "do_sample": false,
+    "repetition_penalty": 1.05
+  },
+  "system_prompt": null,
+  "instructions": {
+    "gsm8k": "Solve the problem step by step. End your response with a final line of the form \"Answer: <number>\".",
+    "mmlu": "Think step by step, then end your response with a final line of the form \"Answer: <letter>\", where <letter> is one of A, B, C, or D."
+  }
+}
