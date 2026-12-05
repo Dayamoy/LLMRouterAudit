@@ -8,6 +8,8 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.cache/
+.pytest_cache/
 
 # Large files and caches
 models/
@@ -16,6 +18,10 @@ models/
 *.bin
 data/raw/*
 !data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/dialects/*
+!data/dialects/.gitkeep
 logs/
 *.log
 

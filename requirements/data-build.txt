@@ -1,0 +1,5 @@
+# Minimal dependencies for Steps 1 and 2 and their standard-library tests.
+# Python 3.11. Install data.txt later for model grading and analysis.
+datasets
+huggingface-hub
+pyarrow

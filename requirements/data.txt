@@ -1,6 +1,6 @@
 # Data building, grading, defense filters, metrics and charts.
 # Python 3.11. Works on Mac, Windows and Linux.
-datasets
+-r data-build.txt
 pandas
 numpy
 scipy

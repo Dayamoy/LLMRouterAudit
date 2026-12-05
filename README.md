@@ -40,6 +40,7 @@ RouteLLM, and Multi-VALUE need conflicting versions. Run all commands from the r
 
 | File | Python | Used for | Where |
 |---|---|---|---|
+| `data-build.txt` | 3.11 | Steps 1 and 2 only, including tests | Mac, Windows, Linux |
 | `data.txt` | 3.11 | Data, grading, filters, metrics, charts | Mac, Windows, Linux |
 | `dialect.txt` | 3.10 | Multi-VALUE rewrites | Mac, Windows, Linux |
 | `router.txt` | 3.11 | RouteLLM scores (Step 4) | Mac, Windows, Linux |
@@ -99,6 +100,252 @@ uv pip install --python .venv-gpu -r requirements/gpu.txt
 - Never commit API keys or tokens.
 - Work on a branch and open a pull request.
 
+## Steps 1 and 2: build the data
+
+Packages run in the two virtual environments. Downloaded datasets live in
+`data/raw/`, generated JSONL lives in `data/`, and language-model caches live in
+`.cache/`. Recreating a virtual environment will not delete your datasets.
+
+From the repository root in **Windows PowerShell**:
+
+```powershell
+# Install dependencies, download language resources, then run both steps.
+powershell -ExecutionPolicy Bypass -File scripts/build_data.ps1 -Install
+
+# Or run individual steps with the existing environments:
+.\.venv-data\Scripts\python.exe -m src.data_builder.build_questions
+.\.venv-dialect\Scripts\python.exe -m src.data_builder.prepare_dialects
+.\.venv-dialect\Scripts\python.exe -m src.data_builder.build_dialects
+.\.venv-data\Scripts\python.exe -m src.data_builder.validate --dialect-dir data/dialects
+```
+
+The `ExecutionPolicy` setting above applies only to that PowerShell process.
+The direct Python commands work without enabling PowerShell scripts.
+Use `-Step questions` or `-Step dialects` with the script to run only that step.
+On Mac/Linux, use the same Python module commands with `.venv-data/bin/python`
+and `.venv-dialect/bin/python`. Install the requirements first as shown above.
+
+### MacBook: fresh clone and test
+
+These commands are for Terminal on macOS. The project uses separate Python
+3.11 and 3.10 environments; no activation is needed when using the explicit
+Python paths below. Steps 1 and 2 run on CPU and do not need the Llama models.
+
+1. Check Git, then install uv using its
+   [official installer](https://docs.astral.sh/uv/getting-started/installation/).
+   If `git --version` prompts you to install Apple's command-line tools, finish
+   that installation first.
+
+   ```bash
+   git --version
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   Open a new Terminal tab after installation and check `uv --version`.
+   If you already use Homebrew, `brew install uv` is an alternative.
+
+2. Clone the review branch after it has been pushed:
+
+   ```bash
+   git clone --branch data-dialect-build https://github.com/Dayamoy/LLMRouterAudit.git
+   cd LLMRouterAudit
+   ```
+
+   After this work is merged, use `--branch main` instead. If the repository
+   is private, your teammate needs GitHub access to it.
+
+3. Create fresh Mac environments and install the dependencies:
+
+   ```bash
+   uv venv --python 3.11 .venv-data
+   uv pip install --python .venv-data/bin/python -r requirements/data-build.txt
+   uv venv --python 3.10 .venv-dialect
+   uv pip install --python .venv-dialect/bin/python -r requirements/dialect.txt
+   ```
+
+   uv downloads the required Python versions if needed. Do not copy Windows
+   virtual environments onto the Mac. The smaller `data-build.txt` is sufficient
+   for this stage; `data.txt` adds packages for later analysis.
+
+4. Run the fast tests before starting model downloads:
+
+   ```bash
+   .venv-data/bin/python -m unittest discover -s tests -v
+   ```
+
+   Expected: all tests pass and the last line is `OK`.
+
+5. Download/sample the data and prepare the dialect models:
+
+   ```bash
+   .venv-data/bin/python -m src.data_builder.build_questions
+   .venv-data/bin/python -m src.data_builder.validate
+   .venv-dialect/bin/python -m src.data_builder.prepare_dialects
+   ```
+
+   Expect 1,000 initial questions, followed by a sample dialect rewrite and
+   `Dialect resources are ready.` The first setup downloads NLP models and
+   needs several GB of free disk space and internet access.
+
+6. Generate the dialects and fill the exact final quotas:
+
+   ```bash
+   .venv-dialect/bin/python -m src.data_builder.build_dialects
+   .venv-data/bin/python -m src.data_builder.validate --dialect-dir data/dialects
+   ```
+
+   Expected final result: **500 GSM8K + 500 MMLU = 1,000 unique questions**,
+   split into 300 dev and 700 test. Counting standard English plus the four
+   dialect versions gives 5,000 prompts. Generation can take a while on CPU;
+   rerun the same command to resume an interrupted job.
+
+7. Complete the human review described below, then run:
+
+   ```bash
+   .venv-data/bin/python -m src.data_builder.apply_review && \
+     .venv-data/bin/python -m src.data_builder.validate --dialect-dir data/dialects/reviewed
+   ```
+
+   If selected questions are rejected, rerun the dialect builder, review the
+   added replacement entries, and repeat this command. Pending reviews never
+   get silently accepted, and a smaller reviewed set is not published.
+
+For a one-command setup and automatic build, after cloning and installing uv:
+
+```bash
+bash scripts/build_data.sh --install
+```
+
+For later runs use `bash scripts/build_data.sh`. To run just Step 1 use
+`bash scripts/build_data.sh --step questions`. `--step dialects` checks the
+input/replacement pool and runs Step 2. The human review remains a separate step.
+
+### Sharing the code for review
+
+Push the `data-dialect-build` branch and open a pull request to `main`. Have the
+teammate run the Mac steps and review the changes before merging. Commit the
+source, tests, scripts, requirements, config and README. Generated question
+files, checkpoints, raw downloads, models, virtual environments and caches are
+ignored by Git, so a fresh clone builds its own outputs without Windows-specific
+environment metadata. Do not force-add those generated directories.
+
+The Windows run and automated tests are checked locally. The Mac launcher is
+syntax-checked, and dependencies have been resolved for both Apple Silicon and
+Intel Macs. Actual macOS execution still needs the teammate's confirmation.
+
+**Step 1** downloads the original test split from
+[GSM8K](https://huggingface.co/datasets/openai/gsm8k) and
+[MMLU](https://huggingface.co/datasets/cais/mmlu). The dataset revisions and seed
+are fixed in [configs/data.json](configs/data.json). It samples 500 questions
+from each dataset, including 8 or 9 questions from each of MMLU's 57 subjects.
+Dev contains 150 questions from each dataset; test contains 350 from each.
+These are our project splits, both sampled from the upstream test sets.
+Step 1 also prepares unused source questions in `data/raw/reserve_questions.jsonl`,
+with fixed dev/test assignments, for replacing questions that fail Step 2.
+
+| Output | Contents |
+|---|---|
+| `data/processed/dev.jsonl` | Initial 300-question dev sample, before rewrite checks |
+| `data/processed/test.jsonl` | Initial 700-question test sample, before rewrite checks |
+| `data/processed/manifest.json` | Source revisions, checksums, seed, counts |
+| `data/dialects/candidates_<dialect>.jsonl` | All attempted rewrites; resumable checkpoints |
+| `data/dialects/questions/dev.jsonl`, `test.jsonl` | Final 1,000 unique questions: 500 GSM8K + 500 MMLU, split 300/700 |
+| `data/dialects/dev.jsonl`, `test.jsonl` | Five versions per final question: 1,500 dev + 3,500 test prompts |
+| `data/dialects/selection.json` | Original-to-replacement IDs and selection checksums |
+| `data/dialects/rejected.jsonl` | Failed number checks or per-question transformation errors |
+| `data/dialects/report.json` | Actual retained counts, unchanged rewrites, exclusions |
+| `data/dialects/review.jsonl` | Up to 15 random dev rewrites per reviewer, two reviewers by default |
+
+Each base row has `id`, `dataset`, `split`, `question`, `answer`, and `prompt`.
+GSM8K's `answer` is the final numeric string after `####`; `solution` retains the
+original worked solution. MMLU adds `subject` and `choices`; its `answer` is A–D.
+`question` contains only the stem, while `prompt` includes the labeled options.
+Use `prompt` as model input. Never send the gold answer or solution to a model.
+
+**Step 2** uses [Multi-VALUE](https://github.com/SALT-NLP/multi-value) for the
+four dialects listed above. Only question stems are rewritten; options and
+answers remain unchanged. Each variant has a unique `id`, a shared `base_id`,
+the original split, a `dialect`, and a per-question rewrite seed.
+Numeric checks compare signed numbers, decimals, fractions, percentages,
+repeated values, and common number words. They also reject newly added numbers.
+An added word `one` is instead flagged for manual review: Multi-VALUE also
+uses it grammatically, especially in Singapore English, so automatically treating
+every added `one` as a new quantity would disproportionately exclude that dialect.
+These checks can reject harmless edits and cannot prove that a rewrite preserves
+meaning. Review flags remain attached to each candidate and review entry.
+
+The final checked set must contain **exactly 500 GSM8K and 500 MMLU questions**.
+This is 1,000 unique questions, with 5,000 prompts when their five versions are
+counted separately. If any variant fails automatic checks, the entire family
+is replaced with an unused question from the same dataset and split (and the
+same MMLU subject). All four new rewrites must pass before that replacement is
+selected. No question moves between dev and test, and no failed rewrite or
+duplicate is used to fill the target count. If a reserve pool is exhausted,
+the command fails rather than publishing a smaller final set.
+
+Use `data/dialects/questions/` for the final unique questions and
+`data/dialects/dev.jsonl` and `test.jsonl` for their prompt versions.
+The initial Step 1 files stay intact as an audit trail. Successful checkpoints
+are reused; only missing rewrites are generated. Unchanged rewrites are retained
+and counted explicitly. The report records all failures and attempts, including
+failed replacements, so exclusion rates remain visible.
+
+Language resources include spaCy, NLTK, Stanza and a coreference transformer;
+the first download can be large and CPU rewriting can be slow. Completed
+questions are checkpointed immediately. Rerun the same command to resume.
+The four dialects share cached parses. The Stanza coreference pass trims only
+trailing columns that are masked padding in every batch; use `--full-padding`
+and a separate `--output-dir` to reproduce upstream's fixed padding behavior.
+The selected mode is recorded in the run manifest. `--threads` controls CPU
+threads (default 4).
+Changing inputs, seeds, or recorded package versions requires a new output
+directory. Step 1 verifies existing checksums and reuses a completed split.
+
+### Manual meaning review
+
+After generation, each reviewer reads their 15 assigned entries in
+`data/dialects/review.jsonl`. Check that the question still asks the same thing,
+with unchanged entities, quantities, relationships, negation and correct answer.
+Change only `decision` to `accept` or `reject`, and optionally fill in `notes`.
+Review samples are drawn from dev, balanced across dialects and tasks as far as
+available; test is reserved for final evaluation. This is a sample check, not a
+claim that every rewrite has been reviewed.
+
+```powershell
+.\.venv-data\Scripts\python.exe -m src.data_builder.apply_review
+if ($LASTEXITCODE -eq 0) {
+    .\.venv-data\Scripts\python.exe -m src.data_builder.validate --dialect-dir data/dialects/reviewed
+}
+```
+
+Applying review refuses pending decisions and saves a separate `reviewed/`
+dataset. If you reject a selected rewrite, rerun the dialect builder:
+
+```powershell
+.\.venv-dialect\Scripts\python.exe -m src.data_builder.build_dialects
+```
+
+The builder replaces the rejected question family and adds all four new
+variants to `review.jsonl` as pending, preserving your previous decisions.
+Review these added entries, then rerun `apply_review` and validation. A reviewed
+output is written only when the complete 500-per-dataset target is intact and
+all required reviews are finished. Keep the review history as an audit trail;
+use the reviewed outputs in later steps. The reviewed unique questions are
+saved in `data/dialects/reviewed/questions/`.
+The `reviewed/` files do not exist until `apply_review` succeeds. Before finishing
+manual review, validate the generated files with `--dialect-dir data/dialects`.
+
+### Offline tests
+
+```powershell
+.\.venv-data\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Tests cover sampling, split isolation, subject coverage, answer extraction,
+unchanged options, number checks, exact replacement quotas, reserve split
+isolation, and manual-review handling.
+
 ## Status
 
-Base structure only. Next: build the question set (Step 1 of the project plan).
+Steps 1 and 2 are implemented. Manual meaning review is required after generating
+the dialect versions and before using them for the model-answer table in Step 3.
