@@ -1,5 +1,9 @@
 # Multi-VALUE dialect rewrites.
 # Python 3.10 only. Keep the version limits: newer versions break value-nlp.
+# The rewrites run on the CPU, so torch comes from the PyTorch CPU index. On Linux this
+# skips several GB of CUDA 12.4 libraries, which the RTX 5090 cannot use with torch<2.6 anyway.
+# uv checks this index first and takes torch from it.
+--extra-index-url https://download.pytorch.org/whl/cpu
 value-nlp==0.3
 pip
 numpy<2
