@@ -1,3 +1,10 @@
-# RouteLLM router scores (Step 4).
+# RouteLLM router scores (Step 4) and the router sanity-check figures.
 # Python 3.11. Kept separate because its pins conflict with the other environments.
-routellm[serve,eval]
+# The BERT router runs on CPU, so this works on Mac, Windows and Linux.
+routellm[serve,eval]==0.2.0
+torch==2.15.0
+transformers==5.27.0
+huggingface-hub==2.6.0
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2

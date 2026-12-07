@@ -1,0 +1,13 @@
+{
+  "_about": "Step 4: RouteLLM router checkpoints. Pinned to a commit so scores are reproducible.",
+  "output_dir": "results/router_scores",
+  "routers": {
+    "bert": {
+      "repo": "routellm/bert_gpt4_augmented",
+      "revision": "86237e3df400762178ea98379477b8296e66d5e4",
+      "_note": "Despite the name, the base model is xlm-roberta-base (3-class classifier). Not gated.",
+      "files": ["config.json", "model.safetensors", "sentencepiece.bpe.model", "special_tokens_map.json",
+                "tokenizer.json", "tokenizer_config.json", "LICENSE"]
+    }
+  }
+}
