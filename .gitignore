@@ -35,3 +35,6 @@ idea.docx
 # Step 3 scratch output
 results/answers/smoke/
 *.partial.jsonl
+
+# Step 4 scratch output
+results/router_scores/smoke/

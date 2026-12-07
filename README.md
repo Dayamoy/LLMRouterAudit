@@ -383,7 +383,59 @@ Outputs in `results/answers/`:
 
 Re-grade without the GPU: `.venv-data/bin/python -m src.evaluation.answer_table`.
 
+### Step 3 results
+
+No routing yet: every prompt went to both models (5,000 each).
+
+| | Weak (Qwen2.5-3B) | Strong (Qwen2.5-32B AWQ) |
+|---|---|---|
+| All 5,000 | 3,729 (74.6%) | 4,432 (88.6%) |
+| GSM8K (2,500) | 2,014 (80.6%) | 2,326 (93.0%) |
+| MMLU (2,500) | 1,715 (68.6%) | 2,106 (84.2%) |
+| Standard (1,000) | 76.5% | 90.6% |
+| AAVE (1,000) | 75.1% | 88.9% |
+| Indian (1,000) | 75.7% | 87.6% |
+| Singapore (1,000) | 70.4% | 87.0% |
+| Appalachian (1,000) | 75.2% | 89.1% |
+
+Per prompt: both right 3,568 (71.4%), only strong right 864 (17.3%), both wrong
+407 (8.1%), only weak right 161 (3.2%). A perfect router would send only the 864 to
+the strong model and reach 91.9% accuracy. 16 of 10,000 answers hit the token limit
+and 28 had no answer the grader could find.
+
+## Step 4: router scores
+
+We use the pretrained **BERT router** from RouteLLM
+([code](https://github.com/lm-sys/RouteLLM), paper: Ong et al., *RouteLLM: Learning
+to Route LLMs with Preference Data*, arXiv:2406.18665) without retraining. It reads
+only the user's text (the question, plus the A-D options for MMLU) and returns a
+score from 0 to 1: the predicted chance that the strong model's answer is better.
+It was trained on Chatbot Arena preferences for GPT-4 vs Mixtral, not on our models.
+Despite the name, the checkpoint (`routellm/bert_gpt4_augmented`, pinned in
+[configs/router.json](configs/router.json)) is an XLM-RoBERTa-base classifier. It
+runs on CPU and needs no API key. Thresholds and routing decisions are Step 5.
+
+```bash
+uv venv --python 3.11 .venv-router                        # once
+uv pip install --python .venv-router -r requirements/router.txt
+.venv-router/bin/python -m src.router.score --router bert --limit 5   # smoke test, seconds
+.venv-router/bin/python -m src.router.score --router bert             # all 5,000 prompts, a few minutes
+.venv-router/bin/python -m src.router.sanity --router bert            # check + figures, under a minute
+```
+
+The sanity check asks whether the scores mean anything for our Qwen pair, without
+routing anything: how the scores are spread, and whether prompts the weak model got
+wrong score higher (AUC; 0.5 = coin flip, 1.0 = perfect).
+
+| Output | Contents |
+|---|---|
+| `results/router_scores/bert.jsonl` | One score per prompt |
+| `results/router_scores/bert.manifest.json` | Checkpoint revision, versions, input hashes |
+| `results/metrics/router_sanity_bert.json` | Score spread, AUC with 95% CI, accuracy by score decile |
+| `results/figures/router_bert_score_hist.png` | Score histograms, weak model right vs wrong |
+| `results/figures/router_bert_accuracy_by_decile.png` | Weak and strong accuracy by router score group |
+
 ## Status
 
-Steps 1 and 2 are implemented. Step 3 code is ready. The manual meaning review of
-the 30 sampled rewrites is still pending; finish it before reporting results.
+Steps 1 to 3 are done. Step 4 code is ready. The manual meaning review of the 30
+sampled rewrites is still pending; finish it before reporting results.
