@@ -1,0 +1,18 @@
+{
+  "router": "bert",
+  "split": "dev",
+  "dialect": "standard",
+  "n": 300,
+  "thresholds": {
+    "30%": {
+      "target_strong_call_rate": 0.3,
+      "threshold": 0.5476162,
+      "dev_strong_call_rate": 0.3
+    },
+    "50%": {
+      "target_strong_call_rate": 0.5,
+      "threshold": 0.4773355,
+      "dev_strong_call_rate": 0.5
+    }
+  }
+}
