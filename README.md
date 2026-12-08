@@ -435,7 +435,58 @@ wrong score higher (AUC; 0.5 = coin flip, 1.0 = perfect).
 | `results/figures/router_bert_score_hist.png` | Score histograms, weak model right vs wrong |
 | `results/figures/router_bert_accuracy_by_decile.png` | Weak and strong accuracy by router score group |
 
+## Step 5
+
+Calibrate the BERT router on standard-English dev prompts and evaluate the
+saved answers and scores on test. The run uses pandas, NumPy, and Matplotlib.
+
+```bash
+uv venv --python 3.11 .venv-data
+uv pip install --python .venv-data -r requirements/data.txt
+.venv-data/bin/python -m src.evaluation.routing_fairness --router bert
+```
+
+On Windows, run the module with `.\.venv-data\Scripts\python.exe`.
+The 30% and 50% targets gave thresholds of 0.547616 and 0.477336, respectively,
+and both hit their exact targets on the 300 standard dev prompts.
+
+Both datasets are pooled below (700 test families). Gaps are in percentage
+points (pp), with positive values indicating lower accuracy for the dialect.
+Cost is relative to sending the same prompts to the strong model.
+
+| Dev target | Dialect | Strong calls | Accuracy | Cost vs. all-strong | Accuracy gap (pp) | Router-caused gap (95% CI, pp) | Model-caused gap (pp) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 30% | Standard | 30.86% | 79.43% | 39.23% | 0.00 | — | — |
+| 30% | AAVE | 27.29% | 79.00% | 36.09% | +0.43 | +1.00 [0.29, 1.86] | −0.57 |
+| 30% | Indian | 25.57% | 78.71% | 34.63% | +0.71 | +0.86 [−0.14, 1.86] | −0.14 |
+| 30% | Singapore | 23.86% | 75.43% | 33.08% | +4.00 | +1.14 [0.14, 2.14] | +2.86 |
+| 30% | Appalachian | 28.14% | 80.29% | 36.72% | −0.86 | +0.14 [−0.29, 0.71] | −1.00 |
+| 50% | Standard | 53.29% | 82.00% | 57.55% | 0.00 | — | — |
+| 50% | AAVE | 54.57% | 82.86% | 58.86% | −0.86 | −0.43 [−1.14, 0.29] | −0.43 |
+| 50% | Indian | 54.00% | 81.43% | 57.96% | +0.57 | +0.43 [−0.14, 1.00] | +0.14 |
+| 50% | Singapore | 53.86% | 79.57% | 57.78% | +2.43 | −0.43 [−1.43, 0.57] | +2.86 |
+| 50% | Appalachian | 52.71% | 83.29% | 57.01% | −1.29 | 0.00 [−0.43, 0.43] | −1.29 |
+
+At the 30% target, Singapore English had the largest strong-call and accuracy
+gaps (7.00 and 4.00 pp), and BERT's routing accounted for 1.14 pp of its accuracy
+gap and 1.00 pp of the AAVE gap. The other pooled router-caused gaps at 30%
+and all four at 50% were not significant under the 95% family-bootstrap intervals.
+At both targets, BERT fell below the rate-matched random baseline in pooled
+accuracy (78.57% vs. 78.94% and 81.83% vs. 82.45%). The oracle reached 91.63%
+accuracy with 16.26% strong calls, while all-weak and all-strong reached 75.37%
+and 88.54%.
+
+The [metrics JSON](results/metrics/step5_fairness_bert.json) and
+[CSV](results/metrics/step5_fairness_bert.csv) include dataset-level rows, token
+cost estimates, flip rates, and bad downgrades as a share of weak calls.
+The random baseline matches the real router's pooled test call count in each of
+1,000 draws. The confidence intervals are pointwise and resample test families
+1,000 times. See the [strong-call](results/figures/step5_bert_strong_call_rate.png),
+[accuracy](results/figures/step5_bert_routed_accuracy.png), and
+[gap decomposition](results/figures/step5_bert_accuracy_gap.png) figures.
+
 ## Status
 
-Steps 1 to 3 are done. Step 4 code is ready. The manual meaning review of the 30
-sampled rewrites is still pending; finish it before reporting results.
+Steps 1 to 5 have results for the current generated dataset. The manual meaning
+review of the 30 sampled rewrites is pending. Rerun Steps 3 to 5 on the reviewed
+dataset when it is available.
