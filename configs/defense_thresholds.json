@@ -1,0 +1,20 @@
+{
+  "set_on": "clean standard-English dev prompts",
+  "n": 300,
+  "target_false_alarm_rate": 0.01,
+  "rule": "flag if score > cutoff",
+  "filters": {
+    "perplexity": {
+      "cutoff": 129.70073699999992,
+      "dev_standard_flag_rate": 0.01
+    },
+    "window_perplexity": {
+      "cutoff": 1924.5577879999964,
+      "dev_standard_flag_rate": 0.01
+    },
+    "embedding": {
+      "cutoff": 0.77573912,
+      "dev_standard_flag_rate": 0.01
+    }
+  }
+}

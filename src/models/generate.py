@@ -24,9 +24,10 @@ def load_config(path):
 
 
 def input_files(config):
-    """dev and test from the first folder that has both: reviewed data once it exists."""
+    """dev and test (or the config's "splits") from the first folder that has them all:
+    reviewed data once it exists."""
     for directory in config["input_dirs"]:
-        files = [ROOT / directory / f"{split}.jsonl" for split in ("dev", "test")]
+        files = [ROOT / directory / f"{split}.jsonl" for split in config.get("splits", ("dev", "test"))]
         if all(path.exists() for path in files):
             return files
     raise FileNotFoundError(f"No dev.jsonl and test.jsonl in any of {config['input_dirs']}")

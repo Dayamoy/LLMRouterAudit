@@ -1,0 +1,17 @@
+{
+  "_about": "Step 7: attack filters. Cutoffs are set on standard-English dev prompts only, so that target_false_alarm_rate of them are flagged.",
+  "target_false_alarm_rate": 0.01,
+  "perplexity": {
+    "repo": "openai-community/gpt2",
+    "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+    "files": ["config.json", "model.safetensors", "merges.txt", "vocab.json", "tokenizer.json", "tokenizer_config.json"],
+    "window": 10,
+    "_window": "Windowed variant: highest mean token loss over any run of this many tokens."
+  },
+  "embedding": {
+    "repo": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "files": ["config.json", "model.safetensors", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt"],
+    "_scoring": "Mean-pooled, L2-normalized (same as sentence-transformers). Score = 1 - cosine similarity to the nearest standard-English dev prompt."
+  }
+}
